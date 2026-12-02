@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Flashcards: HTML, Java y CSS</title>
+<style>
+:root{
+--bg:#faf6ee;--surface:#fff;--text:#1d1a16;--muted:#6b645a;
+--line:#e4dccd;--accent:#b5451b;--accent-t:#fff;
+--ok:#2f7d4f;--mid:#b7791f;--bad:#b3261e
+}
+@media(prefers-color-scheme:dark){
+:root:not([data-theme="light"]){
+--bg:#17130f;--surface:#221d17;--text:#f3ece0;
+--muted:#a79d8d;--line:#3a3228;--accent:#e8743f;
+--accent-t:#1a0e07;--ok:#5fc388;--mid:#e0a84a;--bad:#f0877f
+}}
+:root[data-theme="dark"]{
+--bg:#17130f;--surface:#221d17;--text:#f3ece0;
+--muted:#a79d8d;--line:#3a3228;--accent:#e8743f;
+--accent-t:#1a0e07;--ok:#5fc388;--mid:#e0a84a;--bad:#f0877f
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);
+font-family:system-ui,sans-serif;line-height:1.5}
+main{max-width:760px;margin:auto;padding:20px 16px 48px}
+h1{font-size:1.6rem;margin:0 0 4px}
+.sub{color:var(--muted);margin:0 0 18px;font-size:.95rem}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:16px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+.stat b{display:block;font-size:1.3rem}
+.stat span{font-size:.75rem;color:var(--muted)}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.tab{border:1px solid var(--line);background:var(--surface);color:var(--text);padding:7px 14px;border-radius:99px;cursor:pointer;font:inherit}
+.tab[aria-pressed="true"]{background:var(--accent);color:var(--accent-t)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:28px 22px;min-height:220px;display:flex;flex-direction:column;justify-content:center;text-align:center;gap:14px}
+.deck{font-size:.75rem;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);font-weight:600}
+.q{font-size:1.25rem;font-weight:600}
+.row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+button.b{flex:1;min-width:110px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--text);font:inherit;font-weight:600;cursor:pointer}
+button.b.main{background:var(--accent);color:var(--accent-t)}
+.note{color:var(--muted);font-size:.85rem;text-align:center;margin-top:10px}
+.opts{display:grid;gap:8px;margin-top:12px}
+.opt{text-align:left;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--text);font:inherit;cursor:pointer}
+.opt:disabled{cursor:default;opacity:.75}
+.opt.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 18%,var(--surface));opacity:1;font-weight:600}
+.opt.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 18%,var(--surface));opacity:1}
+.fb{margin-top:12px;padding:12px;border-radius:12px;font-weight:600}
+.fok{color:var(--ok)}.fbad{color:var(--bad)}
+h2{font-size:1.1rem;margin:28px 0 10px}
+.wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:.85rem;min-width:560px}
+th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-size:.75rem;text-transform:uppercase}
+tr:last-child td{border-bottom:0}
+.dots{letter-spacing:2px;color:var(--accent)}
+.reset{background:none;border:0;color:var(--muted);text-decoration:underline;cursor:pointer;font:inherit;font-size:.85rem;margin-top:12px}
+</style>
+</head>
+<body>
+<main>
+
+<h1>💻 Flashcards: HTML, Java y CSS</h1>
+<p class="sub">Nivel avanzado. Repaso espaciado con 5 cajas. Si aciertas, la tarjeta sube de caja; si fallas, regresa a la caja 1.</p>
+
+<div class="stats" id="stats"></div>
+<div class="tabs" id="tabs"></div>
+<div id="study"></div>
+
+<h2>Índice de tarjetas</h2>
+<div class="wrap">
+<table>
+<thead>
+<tr>
+<th>#</th><th>Mazo</th><th>Tarjeta</th>
+<th>Memoria</th><th>✔</th><th>✘</th><th>Próximo repaso</th>
+</tr>
+</thead>
+<tbody id="idx"></tbody>
+</table>
+</div>
+
+<button class="reset" id="reset">Reiniciar progreso</button>
+<p class="note">Progreso guardado en este navegador.</p>
+
+</main>
+
+<script>
+const CARDS=[
+{d:"HTML",q:"¿Qué atributo permite relacionar un elemento <label> con un campo de formulario?",a:"for, cuyo valor debe coincidir con el id del campo."},
+
+{d:"HTML",q:"¿Qué diferencia existe entre las etiquetas <section> y <article>?",a:"section agrupa contenido temático y article representa contenido independiente y reutilizable."},
+
+{d:"Java",q:"¿Qué diferencia existe entre == y equals() al comparar objetos en Java?",a:"== compara referencias, mientras equals() compara igualdad según la implementación de la clase."},
+
+{d:"Java",q:"¿Qué palabra clave permite evitar que una clase sea heredada?",a:"final."},
+
+{d:"CSS",q:"¿Qué selector tiene mayor especificidad: #menu .item o .contenedor p?",a:"#menu .item, porque tiene una especificidad de (1,1,0), frente a (0,1,1)."},
+
+{d:"CSS",q:"¿Qué diferencia existe entre position: absolute y position: fixed?",a:"absolute se posiciona respecto a su ancestro posicionado; fixed respecto al viewport."}
+].map((c,i)=>({...c,id:i+1}));
+
+const DIST={
+1:["name, que identifica el campo","class, que identifica el formulario","required, que conecta ambos elementos"],
+2:["section representa contenido independiente y article agrupa temas","ambas etiquetas son exactamente iguales","article se utiliza exclusivamente para imágenes"],
+3:["== compara valores y equals() compara tipos","ambos operadores comparan siempre referencias","equals() compara direcciones de memoria"],
+4:["static","abstract","private"],
+5:[".contenedor p","*","p"],
+6:["absolute siempre se fija a la pantalla","fixed depende del elemento padre","ambos se comportan exactamente igual"]
+};
+
+const shuffle=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(x=>x[1]);
+
+const KEY="flashcards-html-java-css";
+const MIN=60000;
+const INT=[0,MIN,10*MIN,24*60*MIN,3*24*60*MIN,7*24*60*MIN];
+
+let S={};
+try{S=JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){S={}}
+
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const st=id=>S[id]||(S[id]={box:0,hit:0,miss:0,due:0});
+
+let deck="Todos",cur=null,force=false,picked=null,opts=[],ses={ok:0,bad:0};
+
+const decks=["Todos",...new Set(CARDS.map(c=>c.d))];
+const $=id=>document.getElementById(id);
+
+function pool(){
+return CARDS.filter(c=>deck==="Todos"||c.d===deck);
+}
+
+function next(){
+const now=Date.now();
+const p=pool().filter(c=>force||st(c.id).due<=now)
+.sort((a,b)=>st(a.id).due-st(b.id).due);
+return p[0]||null;
+}
+
+function answer(o){
+if(picked!==null)return;
+picked=o;
+const s=st(cur.id),ok=o===cur.a;
+
+if(ok){
+s.hit++;
+s.box=Math.min(5,s.box+1);
+ses.ok++;
+}else{
+s.miss++;
+s.box=1;
+ses.bad++;
+}
+
+s.due=Date.now()+INT[s.box];
+save();
+render();
+}
+
+function nextCard(){
+picked=null;
+force=false;
+render();
+}
+
+function when(t){
+if(!t)return"Pendiente";
+const d=t-Date.now();
+if(d<=0)return"Ahora";
+const m=Math.round(d/MIN);
+return m<60?"en "+m+" min":m<1440?"en "+Math.round(m/60)+" h":"en "+Math.round(m/1440)+" d";
+}
+
+function render(){
+
+const all=CARDS.map(c=>st(c.id));
+const hit=all.reduce((a,s)=>a+s.hit,0);
+const miss=all.reduce((a,s)=>a+s.miss,0);
+const due=CARDS.filter(c=>st(c.id).due<=Date.now()).length;
+
+$("stats").innerHTML=[
+[CARDS.length,"Tarjetas"],
+[due,"Por repasar"],
+[hit+miss?Math.round(100*hit/(hit+miss))+"%":"–","Aciertos"],
+[all.filter(s=>s.box>=4).length,"Dominadas"]
+].map(x=>`<div class="stat"><b>${x[0]}</b><span>${x[1]}</span></div>`).join("");
+
+$("tabs").innerHTML=decks.map(d=>
+`<button class="tab" aria-pressed="${d===deck}" data-d="${d}">${d}</button>`
+).join("");
+
+if(picked===null){
+cur=next();
+if(cur)opts=shuffle([cur.a,...DIST[cur.id]]);
+}
+
+const el=$("study");
+
+if(!cur){
+
+const n=pool().map(c=>st(c.id).due).sort((a,b)=>a-b)[0];
+
+el.innerHTML=`
+<div class="card">
+<div class="q">✅ ¡Todo al día en este mazo!</div>
+<div class="note">Próxima tarjeta ${when(n)}.</div>
+</div>
+<div class="row">
+<button class="b main" id="force">Practicar de todos modos</button>
+</div>`;
+
+$("force").onclick=()=>{force=true;render()};
+
+}else{
+
+const s=st(cur.id),done=picked!==null,ok=picked===cur.a;
+
+el.innerHTML=`
+<div class="card">
+<div class="deck">${cur.d} · Caja ${s.box||"nueva"}</div>
+<div class="q">${cur.q}</div>
+</div>
+
+<div class="opts">
+${opts.map((o,i)=>`
+<button class="opt${done?(o===cur.a?" right":o===picked?" wrong":""):""}"
+data-i="${i}" ${done?"disabled":""}>
+${"ABCD"[i]}. ${o}
+</button>`).join("")}
+</div>
+
+${done?`
+<div class="fb ${ok?"fok":"fbad"}">
+${ok?"✅ ¡Correcto!":"❌ Incorrecto. Respuesta correcta: "+cur.a}
+</div>
+<div class="row">
+<button class="b main" id="nx">Siguiente →</button>
+</div>`:""}
+
+<div class="note">
+Esta sesión: ${ses.ok} correctas · ${ses.bad} incorrectas
+</div>`;
+
+el.querySelectorAll(".opt").forEach(b=>
+b.onclick=()=>answer(opts[+b.dataset.i])
+);
+
+if(done)$("nx").onclick=nextCard;
+}
+
+$("idx").innerHTML=CARDS.map(c=>{
+const s=st(c.id);
+return`<tr>
+<td>${c.id}</td>
+<td>${c.d}</td>
+<td>${c.q}</td>
+<td class="dots" title="Caja ${s.box}/5">${"●".repeat(s.box)}${"○".repeat(5-s.box)}</td>
+<td>${s.hit}</td>
+<td>${s.miss}</td>
+<td>${s.box?when(s.due):"Pendiente"}</td>
+</tr>`;
+}).join("");
+
+document.querySelectorAll(".tab").forEach(b=>
+b.onclick=()=>{
+deck=b.dataset.d;
+picked=null;
+force=false;
+render();
+});
+}
+
+$("reset").onclick=()=>{
+if(confirm("¿Borrar todo el progreso?")){
+S={};
+save();
+picked=null;
+force=false;
+ses={ok:0,bad:0};
+render();
+}
+};
+
+render();
+</script>
+</body>
+</html>
